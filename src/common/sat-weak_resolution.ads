@@ -14,13 +14,13 @@
 --                                                                            --
 --------------------------------------------------------------------------------
 --                                                                            --
--- Copyright (C) 2021-2023, Tobias Philipp                                    --
+-- Copyright (C) 2021-2026, Tobias Philipp                                    --
 --                                                                            --
 --------------------------------------------------------------------------------
 
 pragma Overflow_Mode (General => Strict, Assertions => Eliminated);
 
-package SAT.Weak_Resolution 
+package SAT.Weak_Resolution
   with SPARK_Mode
 is
    function Specification
@@ -31,12 +31,12 @@ is
    return Boolean
    is
      (
-        (for all Lit of C => Appears (R, Lit)) and then 
+        (for all Lit of C => Appears (R, Lit)) and then
           (for all Lit of D => (if Lit /= -L then Appears (R, Lit))) and then
           (for all Lit of R => (if Lit = -L then Appears (C, Lit) else (Appears (C, Lit) or else Appears (D, Lit)))) and then
       Has_No_Duplicates (R)
      );
-   
+
    procedure Lemma_Interpretation
      (F : in Formula_Type;
       C : in Clause_Type;
@@ -56,7 +56,7 @@ is
          Post => Satisfies (I, Clause_Vector.Add (F, R)),
          Annotate => (GNATprove, Automatic_Instantiation),
      Ghost;
-   
+
    function Resolve
      (C : Clause_Type;
       D : Clause_Type;
@@ -64,12 +64,12 @@ is
       return Clause_Type
      with
        Pre  =>
-         C'Length + D'Length - 1 < 2 ** 16 and then 
+         C'Length + D'Length - 1 < 2 ** 16 and then
        Appears (C, L) and then
          Appears (D, Compl (L)),
          --Has_No_Duplicates (C) and then
          --Has_No_Duplicates (D),
-         
+
      Post =>
        Specification (C, D, L, Resolve'Result),
        Global => null;
@@ -77,12 +77,12 @@ is
    procedure Workaround_Resolve_Equality
      (C, D, E : Clause_Type;
       Pivot : Literal_Type)
-     with 
-       Pre => D = E and then 
+     with
+       Pre => D = E and then
        D'First = E'First and then
        D'Last = E'Last and then
-       (for all I in D'Range => D (I) = E (I)) and then 
-       C'Length + D'Length - 1 < 2 ** 16 and then 
+       (for all I in D'Range => D (I) = E (I)) and then
+       C'Length + D'Length - 1 < 2 ** 16 and then
        Appears (C, Pivot) and then
        Appears (D, Compl (Pivot)),
        Post => Equivalent (Resolve (C, D, Pivot),
@@ -95,7 +95,7 @@ is
       C : in Clause_Type;
       D : in Clause_Type;
       L : in Literal_Type;
-      R : in Clause_Type) 
+      R : in Clause_Type)
    with
      Pre =>
        Clause_Vector.Last (F) < Positive'Last and then

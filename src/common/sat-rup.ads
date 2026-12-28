@@ -8,7 +8,7 @@
 --                                                                            --
 --------------------------------------------------------------------------------
 --                                                                            --
--- Copyright (C) 2021-2023, Tobias Philipp                                    --
+-- Copyright (C) 2021-2026, Tobias Philipp                                    --
 --                                                                            --
 --------------------------------------------------------------------------------
 
@@ -27,7 +27,7 @@ is
      (F : Formula_Type;
       A : Assignment_Type) return Boolean
    is (for some C of F => Is_Empty_Clause (C, A));
-   
+
    -- We can represent an assignment A as a clause containing its complementary
    -- literals. Here we generalize it that the clause may contain further literals.
    -- This is OK since if C represent A and C is RUP, then any clause containing D

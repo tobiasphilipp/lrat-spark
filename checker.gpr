@@ -3,6 +3,15 @@ project Checker
 is
   Ver := external ("ver", "debug");
 
+  -- link-time optimization of the release version: -Xlto=yes
+  type Switch_Type is ("no", "yes");
+  Lto : Switch_Type := external ("lto", "no");
+  Lto_Switches := ();
+  case Lto is
+     when "yes" => Lto_Switches := ("-flto");
+     when "no"  => null;
+  end case;
+
   for Source_Dirs use ("src", "src/common");
   for Object_Dir use "obj/" & Ver;
   for Exec_Dir use "bin/" & Ver;
@@ -13,17 +22,25 @@ is
 
      case Ver is
         when "debug" =>
-	  for Switches ("Ada") use ("-gnatwi", "-gnat2020", "-gnatX", "-g", "-gnatp"); -- ("-g", "-gnat2020", "-gnatX");
-	when "release" =>
-	   for Switches ("Ada") use ("-gnatwi", "-gnat2020", "-gnatX", "-gnatp", "-gnatn", "-gnatB", "-O2");
-	when others =>
-	   null;
+           for Switches ("Ada") use ("-gnatwi", "-gnat2020", "-gnatX", "-g", "-gnatp");
+        when "release" =>
+           for Switches ("Ada") use ("-gnatwi", "-gnat2020", "-gnatX", "-gnatp", "-gnatn", "-gnatB", "-O3") & Lto_Switches;
+        when others =>
+           null;
      end case;
   end Compiler;
+
+  package Linker is
+     case Ver is
+        when "release" =>
+           for Switches ("Ada") use ("-O3") & Lto_Switches;
+        when others =>
+           null;
+     end case;
+  end Linker;
 
   package Prove is
      for Local_Configuration_Pragmas use "pragmas.adc";
      for Proof_Dir use "obj/proof";
   end Prove;
 end Checker;
-

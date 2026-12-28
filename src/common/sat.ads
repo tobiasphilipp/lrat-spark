@@ -9,7 +9,7 @@
 --                                                                            --
 --------------------------------------------------------------------------------
 --                                                                            --
--- Copyright (C) 2021-2023, Tobias Philipp                                    --
+-- Copyright (C) 2021-2026, Tobias Philipp                                    --
 --                                                                            --
 --------------------------------------------------------------------------------
 
@@ -48,31 +48,30 @@ is
      Dynamic_Predicate =>
       Clause_Type'First = 0 and then Clause_Type'Last < 2**16;
 
-   Empty_Clause : constant Clause_Type := []; 
+   Empty_Clause : constant Clause_Type := [];
 
    function Appears (C : Clause_Type; L : Literal_Type) return Boolean is
      (for some Lp of C => L = Lp) with
      Post => Appears'Result = (for some Lp of C => L = Lp);
-   
+
    function Subset
      (C, D : Clause_Type) return Boolean
    is (for all L of C => Appears (D, L));
-   
+
    function Equivalent
      (C, D : Clause_Type) return Boolean
    is ((for all L of C => Appears (D, L)) and
-       (for all L of D => Appears (C, L)))	
-  with	    
-    Global => null;	
-       
+       (for all L of D => Appears (C, L)))
+  with
+    Global => null;
 
    function Has_No_Duplicates
      (C : Clause_Type)
      return Boolean
    is
       (for all I in C'First .. C'Last =>
-	 (for all J in C'First .. C'Last =>
-	    (if I /= J then C (I) /= C (J))));
+         (for all J in C'First .. C'Last =>
+            (if I /= J then C (I) /= C (J))));
 
    -- In many contexts, duplicate literals in the area of SAT solvers are
    -- annoying; thus we like to eliminate them
@@ -85,10 +84,9 @@ is
      Has_No_Duplicates (Remove_Duplicate_Literals'Result) and then
      -- size can decrease, not increase
      Remove_Duplicate_Literals'Result'Length <= C'Length;
-   
+
    function Tautology (C : Clause_Type) return Boolean
      is (for some L of C => Appears (C, -L));
-   
 
    -------------
    -- Formulas --
@@ -102,29 +100,27 @@ is
    function Contains (F : Formula_Type; C : Clause_Type) return Boolean is
      (for some I in Positive'First .. Clause_Vector.Last (F) =>
            Clause_Vector.Get (F, I) = C);
-   
+
    -- F is a subset of G, where clauses may be reordered
-   function Subset (F, G : Formula_Type) return Boolean 
+   function Subset (F, G : Formula_Type) return Boolean
    is (for all C of F => (for some D of G => Equivalent (C, D)));
-   
+
    -- F contains the same clauses as G, but clauses may be reordered
    function Equivalent (F, G : Formula_Type) return Boolean
    is (Subset (F, G) and Subset (G, F));
-   
+
    Empty_Formula : constant Formula_Type := Clause_Vector.Empty_Sequence;
 
    ---------------------
    -- Interpretations --
    ---------------------
-   
-   
 
    type Interpretation_Type is array (Natural range 0 .. 2**31 - 1) of Boolean; --) o 2**31 - 1) of Boolean;
    type Interpretation_Cursor_Type  is
       record
          Overflow : Boolean;
                I : Interpretation_Type;
-      end record;   
+      end record;
 
    type All_Interpretations is private with
      Iterable =>
@@ -139,14 +135,14 @@ is
    function First_Interpretation
      (K : All_Interpretations) return Interpretation_Cursor_Type is
      (Interpretation_Cursor_Type'(Overflow=>False, I => (others => False)));
-   
+
    function Last_Interpretation
      (K : All_Interpretations) return Interpretation_Cursor_Type is
      (Interpretation_Cursor_Type'(Overflow=>False, I => (others => True)));
-   
+
    function Interpretation_Has_Element
      (K : in All_Interpretations; J : Interpretation_Cursor_Type) return Boolean is
-     (not J.Overflow); 
+     (not J.Overflow);
 
    function Next_Interpretation
      (K : All_Interpretations; I : in Interpretation_Cursor_Type)
@@ -162,25 +158,23 @@ is
    pragma Warnings (On, "unused variable");
 
    function Interpretations return All_Interpretations;
-   
+
    function Guard (I : Interpretation_Type; L : Literal_Type)
                    return Interpretation_Type
    is (if L > 0 then (I with delta L => True) else (I with delta -L => False))
      with Post => Guard'Result = (if L > 0 then (I with delta L => True) else (I with delta -L => False));
    pragma Annotate (GNATprove, Inline_For_Proof, Guard);
-     
+
    function Get_Model (F : Formula_Type) return Interpretation_Type
      with Pre => Satisfiable (F),
      Post => Satisfies (Get_Model'Result, F),
      Ghost,
      Import;
 
-
-   
    ----------------
    -- Assignment --
    ----------------
-   
+
    package Assignment_Vector is new SPARK.Containers.Functional.Vectors
      (Index_Type   => Positive,
       Element_Type => Literal_Type);
@@ -222,13 +216,13 @@ is
    function Satisfies
      (I : Interpretation_Type; F : Formula_Type) return Boolean is
      (for all C of F => Satisfies (I, C));
-   
+
    function Satisfies
      (I : Interpretation_Type; A : Assignment_Type) return Boolean
    is (for all L of A => Satisfies (I, L));
-   
+
    -- Clause and Formula Ordering is irrelevant
-   
+
    procedure Satisfies_Clause_Ordering_Irrelevant
      (I : Interpretation_Type;
       C : Clause_Type;
@@ -237,7 +231,7 @@ is
      Post => Satisfies (I, C) = Satisfies (I, D),
      Annotate => (GNATprove, Automatic_Instantiation),
      Ghost;
-   
+
    procedure Satisfies_Formula_Ordering_Irrelevant
      (I : Interpretation_Type;
       F : Formula_Type;
@@ -246,31 +240,30 @@ is
      Post => Satisfies (I, F) = Satisfies (I, G),
      Annotate => (GNATprove, Automatic_Instantiation),
      Ghost;
-   
+
    procedure Clause_Satisfaction_Binary
      (I : Interpretation_Type;
       A, B : Literal_Type)
-     with 
+     with
        Ghost,
          Annotate => (GNATprove, Automatic_Instantiation),
-       Post => (Satisfies (I, [A, B]) = (Satisfies (I, A) or Satisfies (I, B)));
-   
+       Post => (Satisfies (I, Clause_Type'([A, B])) = (Satisfies (I, A) or Satisfies (I, B)));
+
     procedure Clause_Satisfaction_Ternary
      (I : Interpretation_Type;
       A, B, C : Literal_Type)
-     with 
+     with
        Ghost,
          Annotate => (GNATprove, Automatic_Instantiation),
-       Post => (Satisfies (I, [A, B, C]) = Satisfies (I, A) or Satisfies (I, B) or Satisfies (I, C));
-        
-     
+       Post => (Satisfies (I, Clause_Type'([A, B, C])) = Satisfies (I, A) or Satisfies (I, B) or Satisfies (I, C));
+
    procedure Completeness
      (I : Interpretation_Type)
      with
        Post => (for some J of Interpretations => (for all L in Interpretation_Type'Range => I (L) = J (L))),
        Annotate => (GNATprove, Automatic_Instantiation),
        Ghost;
-   
+
    --------------------
    -- Satisfiability --
    --------------------
@@ -280,7 +273,7 @@ is
      Post => Satisfiable'Result = (for some J of Interpretations => Satisfies (J, F)),
      Ghost;
    pragma Annotate (GNATprove, Inline_For_Proof, Satisfiable);
-   
+
    procedure Satisfiable_Subset
      (F, G : Formula_Type)
      with
@@ -288,7 +281,7 @@ is
        Pre => Subset (F, G),
        Annotate => (GNATprove, Automatic_Instantiation),
        Post => (if Satisfiable (G) then Satisfiable (F)) and (if not Satisfiable (F) then not Satisfiable (G));
-   
+
    procedure Satisfaction_Implies_Satisfiability
      (F : Formula_Type;
       I : Interpretation_Type)
@@ -297,13 +290,12 @@ is
        Annotate => (GNATprove, Automatic_Instantiation),
        Ghost;
 
-      
    function Unsat_Preservation (F, G : Formula_Type) return Boolean is
      (if not Satisfiable (G) then not Satisfiable (F))
        with Post => Unsat_Preservation'Result = (if not Satisfiable (G) then not Satisfiable (F)),
        Ghost;
    pragma Annotate (GNATprove, Inline_For_Proof, Unsat_Preservation);
-   
+
    ------------------
    -- Consequence  --
    ------------------
@@ -311,14 +303,14 @@ is
      (for all I in Interpretations =>
         (if Satisfies (Interpretation_Element (Interpretations, I), F) then Satisfies (Interpretation_Element (Interpretations, I), G))) with
        Ghost;
-   
+
    -------------------------
    -- Logical Equivalence --
    -------------------------
    function Equivalence (F, G : Formula_Type) return Boolean is
      (Consequence (F, G) and then Consequence (G, F))
        with Ghost;
-   
+
    ------------------------
    -- Equisatisfiability --
    ------------------------
@@ -326,7 +318,7 @@ is
    is ((if Satisfiable (F) then Satisfiable (G)) and then
          (if Satisfiable (G) then Satisfiable (F)))
        with Ghost;
-   
+
    procedure Equivalence_Implies_Equisatisfiability
      (F, G : Formula_Type)
      with Pre => Equivalence (F, G),
@@ -334,7 +326,6 @@ is
      Global => null,
      Annotate => (GNATprove, Automatic_Instantiation),
      Ghost;
-
 
    pragma Warnings (Off, "has no effect");
 

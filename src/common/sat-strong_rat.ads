@@ -8,7 +8,7 @@
 --                                                                            --
 --------------------------------------------------------------------------------
 --                                                                            --
--- Copyright (C) 2021-2023, Tobias Philipp                                    --
+-- Copyright (C) 2021-2026, Tobias Philipp                                    --
 --                                                                            --
 --------------------------------------------------------------------------------
 
@@ -17,18 +17,16 @@ pragma Extensions_Allowed (On);
 
 with SAT.Weak_Resolution;
 
-
 package SAT.Strong_RAT is
 
-      
    function Consequence (F : Formula_Type; C : Clause_Type) return Boolean
    is ((for all I of Interpretations =>
           (if Satisfies (I, F) then Satisfies (I, C))))
        with
          Ghost;
-   
+
    pragma Annotate (GNATprove, Inline_For_Proof, Consequence);
-   
+
    procedure Satisfies_Consequence
      (F : Formula_Type;
       C : Clause_Type;
@@ -37,8 +35,8 @@ package SAT.Strong_RAT is
      Post => Satisfies (I, C),
      Annotate => (GNATprove, Automatic_Instantiation),
      Ghost;
-   
-   procedure Equivalence_Consequence 
+
+   procedure Equivalence_Consequence
      (F : Formula_Type;
       C, D : Clause_Type)
      with Pre => Strong_RAT.Consequence (F, C) and then
@@ -46,7 +44,7 @@ package SAT.Strong_RAT is
      Post => Strong_RAT.Consequence (F, D),
      Annotate => (GNATprove, Automatic_Instantiation),
        Ghost;
-   
+
    procedure Resolution_Appears
      (C, D : Clause_Type;
       L : Literal_Type)
@@ -59,7 +57,7 @@ package SAT.Strong_RAT is
        -- no doublicates
      Has_No_Duplicates (C) and then
      Has_No_Duplicates (D),
-     Post => 
+     Post =>
      not Appears (Weak_Resolution.Resolve (C, D, L), -L),
      Annotate => (GNATprove, Automatic_Instantiation),
      Ghost;
@@ -72,20 +70,20 @@ package SAT.Strong_RAT is
        (for all D of F => C'Length + D'Length < 2 ** 16) and then
        (for all D of F => (if Appears (D, -L) then Consequence (F, Weak_Resolution.Resolve (C, D, L)))))
      with Ghost;
-   
+
    procedure Lemma_Interpretation
      (F : Formula_Type;
       C : Clause_Type;
       L : Literal_Type;
       I : Interpretation_Type)
-     with 
+     with
        Pre => Spec (F, C, L) and Satisfies (I, F),
-     Post => 
+     Post =>
        (Satisfies (Guard (I, L), F) and then Satisfies (Guard (I, L), C)) or else
        (Satisfies (Guard (I, -L), F) and then Satisfies (Guard (I, -L), C)),
        Annotate => (GNATprove, Automatic_Instantiation),
        Ghost;
-   
+
    procedure Lemma
      (F : Formula_Type;
       C : Clause_Type;
@@ -93,6 +91,5 @@ package SAT.Strong_RAT is
      with Pre => Spec (F, C, L) and then Clause_Vector.Last (F) < Positive'Last,
      Post => Equisatisfiable (F, F.Add (C)),
        Ghost;
-   
 
 end SAT.Strong_RAT;
